@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 
 import { Card, StatusBadge, Button } from '@edu-gen/ui-library'
 import { useParams } from 'react-router-dom'
@@ -9,17 +9,46 @@ import type { Task, VariantCheckResult } from '../types/models'
 
 export const TaskPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
-  const [studentName, setStudentName] = useState('')
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  
+  const [studentName, setStudentName] = useState<string>(() => {
+    if (!id) return ''
+
+    try {
+      const saved = localStorage.getItem(`draft_${id}`)
+
+      return saved ? JSON.parse(saved).studentName || '' : ''
+    } catch {
+      return ''
+    }
+  })
+
+  const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    if (!id) return {}
+
+    try {
+      const saved = localStorage.getItem(`draft_${id}`)
+
+      return saved ? JSON.parse(saved).answers || {} : {}
+    } catch {
+      return {}
+    }
+  })
+
   const [result, setResult] = useState<VariantCheckResult | null>(null)
 
-  // Ищем нужный вариант в localStorage по ID из ссылки
   const variant = useMemo(() => {
     if (!id) return null
     const allVariants = tasksApi.getAllVariants()
 
     return allVariants.find(v => v.id === id) || null
   }, [id])
+
+  // АВТОСОХРАНЕНИЕ ЧЕРНОВИКА при каждом изменении
+  useEffect(() => {
+    if (id && !result) {
+      localStorage.setItem(`draft_${id}`, JSON.stringify({ studentName, answers }))
+    }
+  }, [id, studentName, answers, result])
 
   const handleAnswerChange = (taskId: string, value: string) => {
     setAnswers(prev => ({ ...prev, [taskId]: value }))
@@ -29,33 +58,36 @@ export const TaskPage: React.FC = () => {
     if (!studentName.trim()) return alert('Пожалуйста, введите ваше имя!')
     if (!variant) return alert('Вариант не найден')
 
-    // Ищем короткие ответы на теорию
     const shortTheoryAnswers = variant.tasks.filter(task => {
       if (task.type === 'theory') {
         const ans = (answers[task.id] || '').trim()
 
-        return ans.length > 0 && ans.length < 15 // Если больше 0, но меньше 15
+        return ans.length > 0 && ans.length < 15
       }
 
       return false
     })
 
     if (shortTheoryAnswers.length > 0) {
-      const confirmShort = window.confirm(`У вас есть ${shortTheoryAnswers.length} слишком коротких ответов на теорию (меньше 15 символов). Они не будут засчитаны. Отправить как есть?`)
+      const confirmShort = window.confirm(`У вас есть ${shortTheoryAnswers.length} слишком коротких ответов на теорию. Они не будут засчитаны. Отправить как есть?`)
 
-      if (!confirmShort) return // Если нажал "Отмена", останавливаем отправку
+      if (!confirmShort) return
     }
 
-    // Отправляем на сервер
-    const res = await tasksApi.checkVariant(
-      { variantId: variant.id, studentName, answers }, 
-      variant.tasks
-    )
+    try {
+      const res = await tasksApi.checkVariant(
+        { variantId: variant.id, studentName, answers }, 
+        variant.tasks
+      )
 
-    setResult(res)
+      setResult(res)
+      localStorage.removeItem(`draft_${variant.id}`) // Удаляем черновик после успеха
+    } catch (error) {
+      console.error(error)
+      alert('Не удалось отправить ответ. Проверьте соединение с сервером. Ваш ответ сохранен как черновик.')
+    }
   }
 
-  // Если вариант не найден (например, ссылка битая)
   if (!variant) {
     return (
       <div style={{ maxWidth: '600px', margin: '50px auto', textAlign: 'center' }}>
@@ -80,7 +112,6 @@ export const TaskPage: React.FC = () => {
         </Card>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '20px' }}>
-          {/* Выводим только задания из variant.tasks, а не все 13 */}
           {variant.tasks.map((task: Task, index: number) => (
             <Card key={task.id} title={`Вопрос ${index + 1}`}>
               <p style={{ fontSize: '1.1rem', marginBottom: '15px', fontWeight: 500 }}>{task.question}</p>
@@ -124,7 +155,7 @@ export const TaskPage: React.FC = () => {
         </h2>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          {result.details.map((detail, i: number) => (
+          {result.details.map((detail, i) => (
             <div key={detail.taskId} style={{ padding: '15px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <strong>Вопрос {i + 1}: {detail.taskQuestion}</strong>
