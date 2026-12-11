@@ -1,0 +1,140 @@
+import React, { useState, useMemo } from 'react'
+
+import { Card, StatusBadge, Button } from '@edu-gen/ui-library'
+import { useParams } from 'react-router-dom'
+
+import { tasksApi } from '../api/tasksApi'
+
+import type { Task, VariantCheckResult } from '../types/models'
+
+export const TaskPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>()
+  const [studentName, setStudentName] = useState('')
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [result, setResult] = useState<VariantCheckResult | null>(null)
+
+  // Ищем нужный вариант в localStorage по ID из ссылки
+  const variant = useMemo(() => {
+    if (!id) return null
+    const allVariants = tasksApi.getAllVariants()
+
+    return allVariants.find(v => v.id === id) || null
+  }, [id])
+
+  const handleAnswerChange = (taskId: string, value: string) => {
+    setAnswers(prev => ({ ...prev, [taskId]: value }))
+  }
+
+  const handleSubmit = async () => {
+    if (!studentName.trim()) return alert('Пожалуйста, введите ваше имя!')
+    if (!variant) return alert('Вариант не найден')
+
+    // Ищем короткие ответы на теорию
+    const shortTheoryAnswers = variant.tasks.filter(task => {
+      if (task.type === 'theory') {
+        const ans = (answers[task.id] || '').trim()
+
+        return ans.length > 0 && ans.length < 15 // Если больше 0, но меньше 15
+      }
+
+      return false
+    })
+
+    if (shortTheoryAnswers.length > 0) {
+      const confirmShort = window.confirm(`У вас есть ${shortTheoryAnswers.length} слишком коротких ответов на теорию (меньше 15 символов). Они не будут засчитаны. Отправить как есть?`)
+
+      if (!confirmShort) return // Если нажал "Отмена", останавливаем отправку
+    }
+
+    // Отправляем на сервер
+    const res = await tasksApi.checkVariant(
+      { variantId: variant.id, studentName, answers }, 
+      variant.tasks
+    )
+
+    setResult(res)
+  }
+
+  // Если вариант не найден (например, ссылка битая)
+  if (!variant) {
+    return (
+      <div style={{ maxWidth: '600px', margin: '50px auto', textAlign: 'center' }}>
+        <h1>Ошибка 404</h1>
+        <p>Такой вариант не найден. Проверьте правильность ссылки.</p>
+      </div>
+    )
+  }
+
+  if (!result) {
+    return (
+      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 20px' }}>
+        <h1 style={{ textAlign: 'center', marginBottom: '30px' }}>{variant.title}</h1>
+        
+        <Card title="Введите ваши данные">
+          <input 
+            placeholder="Ваше ФИО" 
+            value={studentName} 
+            onChange={e => setStudentName(e.target.value)}
+            style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '1rem', marginBottom: '20px' }}
+          />
+        </Card>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '20px' }}>
+          {/* Выводим только задания из variant.tasks, а не все 13 */}
+          {variant.tasks.map((task: Task, index: number) => (
+            <Card key={task.id} title={`Вопрос ${index + 1}`}>
+              <p style={{ fontSize: '1.1rem', marginBottom: '15px', fontWeight: 500 }}>{task.question}</p>
+              
+              {task.type === 'test' ? (
+                <select 
+                  value={answers[task.id] || ''} 
+                  onChange={e => handleAnswerChange(task.id, e.target.value)}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '1rem' }}
+                >
+                  <option value="">Выберите вариант...</option>
+                  {task.options?.map((opt: string, i: number) => (
+                    <option key={opt} value={String(i)}>{String.fromCharCode(65 + i)}. {opt}</option>
+                  ))}
+                </select>
+              ) : (
+                <textarea
+                  placeholder="Введите развернутый ответ..."
+                  value={answers[task.id] || ''}
+                  onChange={e => handleAnswerChange(task.id, e.target.value)}
+                  rows={3}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '1rem', fontFamily: 'inherit' }}
+                />
+              )}
+            </Card>
+          ))}
+        </div>
+
+        <div style={{ marginTop: '30px', textAlign: 'center' }}>
+          <Button onClick={handleSubmit}>Завершить тест</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 20px' }}>
+      <Card title="Результаты теста">
+        <h2 style={{ textAlign: 'center', color: '#166534', marginBottom: '30px' }}>
+          Вы ответили правильно на {result.correctTasks} из {result.totalTasks} заданий!
+        </h2>
+        
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          {result.details.map((detail, i: number) => (
+            <div key={detail.taskId} style={{ padding: '15px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <strong>Вопрос {i + 1}: {detail.taskQuestion}</strong>
+                <StatusBadge status={detail.correct ? 'correct' : 'incorrect'} />
+              </div>
+              <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>💡 {detail.explanation}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  )
+}
