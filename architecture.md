@@ -13,12 +13,12 @@
 * `src/main.tsx` — точка входа в приложение.
 
 ### Структура папок `ui-library`:
-* `src/TaskCard/` — карточка задания.
-* `src/AnswerForm/` — форма ответа.
-* `src/ResultsTable/` — таблица результатов.
-* `src/StatusBadge/` — бейдж статуса.
-* `src/Button/` — кнопки.
-* `src/Card/` — карточки.
+* `src/TaskCard/TaskCard.tsx` — карточка задания.
+* `src/AnswerForm/AnswerForm.tsx` — форма ответа.
+* `src/ResultsTable/ResultsTable.tsx` — таблица результатов.
+* `src/Badge/StatusBadge.tsx` — бейдж статуса (компонент `StatusBadge`).
+* `src/Button/Button.tsx` — кнопки.
+* `src/Card/Card.tsx` — карточки.
 * `src/index.ts` — точка экспорта компонентов.
 
 ### Структура папок `backend`:
