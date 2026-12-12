@@ -49,9 +49,8 @@ app.post('/api/check', (req, res) => {
     } else if (task.type === 'test') {
       isCorrect = String(task.correctAnswer) === studentAnswer
     } else {
-      // ПРОВЕРКА ТЕОРИИ
       if (studentAnswer.length < 15) {
-        isCorrect = false // <--- Явно ставим false
+        isCorrect = false
         finalExplanation = 'Ответ слишком короткий (менее 15 символов).'
       } else {
         const keyword = String(task.correctAnswer).toLowerCase()
