@@ -23,16 +23,34 @@ const MOCK_TASKS = [
   { id: 'db4', type: 'test', topic: 'Базы данных', question: 'Оператор для выборки данных?', options: ['INSERT', 'UPDATE', 'SELECT', 'DELETE'], correctAnswer: 2, explanation: 'SELECT.' }
 ]
 
+// Хранилища в памяти сервера
+let variantsDb = [] 
 let resultsDb = []
-
-// Очистка всех результатов
-app.delete('/api/results', (req, res) => {
-  resultsDb = []
-  res.json({ success: true, message: 'Все результаты удалены' })
-})
 
 app.get('/api/tasks', (req, res) => {
   res.json(MOCK_TASKS)
+})
+
+// СОХРАНЕНИЕ ВАРИАНТА НА СЕРВЕРЕ
+app.post('/api/variants', (req, res) => {
+  const variant = req.body
+  variantsDb.push(variant)
+  res.json(variant)
+})
+
+// ПОЛУЧЕНИЕ ВСЕХ ВАРИАНТОВ (для Дашборда)
+app.get('/api/variants', (req, res) => {
+  res.json(variantsDb)
+})
+
+// ПОЛУЧЕНИЕ ОДНОГО ВАРИАНТА ПО ID (для студента)
+app.get('/api/variants/:id', (req, res) => {
+  const variant = variantsDb.find(v => v.id === req.params.id)
+  if (variant) {
+    res.json(variant)
+  } else {
+    res.status(404).json({ error: 'Вариант не найден' })
+  }
 })
 
 app.post('/api/check', (req, res) => {
@@ -50,7 +68,7 @@ app.post('/api/check', (req, res) => {
       isCorrect = String(task.correctAnswer) === studentAnswer
     } else {
       if (studentAnswer.length < 15) {
-        isCorrect = false
+        isCorrect = false 
         finalExplanation = 'Ответ слишком короткий (менее 15 символов).'
       } else {
         const keyword = String(task.correctAnswer).toLowerCase()
@@ -94,6 +112,11 @@ app.put('/api/results/:recordId/task/:taskId', (req, res) => {
     }
   }
   res.json({ success: true })
+})
+
+app.delete('/api/results', (req, res) => {
+  resultsDb = []
+  res.json({ success: true, message: 'Все результаты удалены' })
 })
 
 app.listen(PORT, () => console.log(`Backend running on http://localhost:${PORT}`))

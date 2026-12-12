@@ -1,49 +1,32 @@
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 
 import { Card, StatusBadge, Button } from '@edu-gen/ui-library'
 import { useParams } from 'react-router-dom'
 
 import { tasksApi } from '../api/tasksApi'
 
-import type { Task, VariantCheckResult } from '../types/models'
+import type { Task, Variant, VariantCheckResult } from '../types/models'
 
 export const TaskPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   
-  const [studentName, setStudentName] = useState<string>(() => {
-    if (!id) return ''
-
-    try {
-      const saved = localStorage.getItem(`draft_${id}`)
-
-      return saved ? JSON.parse(saved).studentName || '' : ''
-    } catch {
-      return ''
-    }
-  })
-
-  const [answers, setAnswers] = useState<Record<string, string>>(() => {
-    if (!id) return {}
-
-    try {
-      const saved = localStorage.getItem(`draft_${id}`)
-
-      return saved ? JSON.parse(saved).answers || {} : {}
-    } catch {
-      return {}
-    }
-  })
-
+  const [variant, setVariant] = useState<Variant | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [studentName, setStudentName] = useState<string>('')
+  const [answers, setAnswers] = useState<Record<string, string>>({})
   const [result, setResult] = useState<VariantCheckResult | null>(null)
 
-  const variant = useMemo(() => {
-    if (!id) return null
-    const allVariants = tasksApi.getAllVariants()
-
-    return allVariants.find(v => v.id === id) || null
+  // ЗАПРАШИВАЕМ ВАРИАНТ С СЕРВЕРА
+  useEffect(() => {
+    if (id) {
+      tasksApi.getVariantById(id).then(data => {
+        setVariant(data)
+        setLoading(false)
+      })
+    }
   }, [id])
 
-  // АВТОСОХРАНЕНИЕ ЧЕРНОВИКА при каждом изменении
+  // Автосохранение черновика
   useEffect(() => {
     if (id && !result) {
       localStorage.setItem(`draft_${id}`, JSON.stringify({ studentName, answers }))
@@ -56,7 +39,7 @@ export const TaskPage: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!studentName.trim()) return alert('Пожалуйста, введите ваше имя!')
-    if (!variant) return alert('Вариант не найден')
+    if (!variant) return 
 
     const shortTheoryAnswers = variant.tasks.filter(task => {
       if (task.type === 'theory') {
@@ -81,22 +64,25 @@ export const TaskPage: React.FC = () => {
       )
 
       setResult(res)
-      localStorage.removeItem(`draft_${variant.id}`) // Удаляем черновик после успеха
+      localStorage.removeItem(`draft_${variant.id}`)
     } catch (error) {
       console.error(error)
-      alert('Не удалось отправить ответ. Проверьте соединение с сервером. Ваш ответ сохранен как черновик.')
+      alert('Не удалось отправить ответ. Проверьте соединение с сервером.')
     }
   }
+
+  if (loading) return <div style={{ textAlign: 'center', marginTop: '50px' }}>Загрузка варианта...</div>
 
   if (!variant) {
     return (
       <div style={{ maxWidth: '600px', margin: '50px auto', textAlign: 'center' }}>
         <h1>Ошибка 404</h1>
-        <p>Такой вариант не найден. Проверьте правильность ссылки.</p>
+        <p>Такой вариант не найден на сервере. Проверьте ссылку.</p>
       </div>
     )
   }
 
+  // ... дальше идет отрисовка (точно такая же, как была)
   if (!result) {
     return (
       <div style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 20px' }}>

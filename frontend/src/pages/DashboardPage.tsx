@@ -1,24 +1,40 @@
 import React, { useState, useEffect } from 'react'
-
-import { Card, Button } from '@edu-gen/ui-library'
 import { Link } from 'react-router-dom'
-
+import { Card, Button } from '@edu-gen/ui-library'
 import { tasksApi } from '../api/tasksApi'
-
 import type { AnswerRecord, Variant, Task } from '../types/models'
 
 export const DashboardPage: React.FC = () => {
   const [results, setResults] = useState<AnswerRecord[]>([])
-  
-  //сработает один раз при создании компонента
-  const [myVariants, setMyVariants] = useState<Variant[]>(() => tasksApi.getAllVariants())
-  
+  const [myVariants, setMyVariants] = useState<Variant[]>([])
   const [expandedVariantId, setExpandedVariantId] = useState<string | null>(null)
 
+  // Исправленный useEffect для React 19 (без вызова внешних setState)
   useEffect(() => {
-    tasksApi.getResults().then(setResults)
+    let ignore = false
+
+    const fetchData = async () => {
+      try {
+        const res = await tasksApi.getResults()
+        const vars = await tasksApi.getAllVariants()
+        
+        if (!ignore) {
+          setResults(res)
+          setMyVariants(vars)
+        }
+      } catch (error) {
+        console.error('Ошибка загрузки данных:', error)
+      }
+    }
+
+    fetchData()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
+  // Считаем статистику для "Сводки"
   const totalVariants = results.length
   const recentResults = [...results].reverse().slice(0, 3)
 
@@ -28,16 +44,22 @@ export const DashboardPage: React.FC = () => {
 
   const handleCopyLink = (id: string) => {
     const url = `${window.location.origin}/task/${id}`
-
     navigator.clipboard.writeText(url)
       .then(() => alert('Ссылка скопирована в буфер обмена!'))
       .catch(() => alert('Не удалось скопировать ссылку.'))
   }
 
-  const handleDeleteVariant = (id: string) => {
+  // Асинхронное удаление с сервера
+  const handleDeleteVariant = async (id: string) => {
     if (window.confirm('Вы уверены, что хотите удалить этот вариант? Студенты больше не смогут по нему перейти.')) {
-      tasksApi.deleteVariant(id)
-      setMyVariants(tasksApi.getAllVariants()) // Обновляем список на экране
+      try {
+        await tasksApi.deleteVariant(id)
+        const updatedVariants = await tasksApi.getAllVariants()
+        setMyVariants(updatedVariants)
+      } catch (error) {
+        console.error(error)
+        alert('Не удалось удалить вариант.')
+      }
     }
   }
 
@@ -79,7 +101,6 @@ export const DashboardPage: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {[...myVariants].reverse().map((v: Variant) => {
                 const isOpen = expandedVariantId === v.id
-
                 return (
                   <div key={v.id} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
                     <div style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isOpen ? '#f8fafc' : '#fff', flexWrap: 'wrap', gap: '10px' }}>

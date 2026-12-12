@@ -9,7 +9,7 @@ export const tasksApi = {
     return res.json()
   },
 
-  createVariant: (title: string, tasks: Task[]): Variant => {
+  createVariant: async (title: string, tasks: Task[]): Promise<Variant> => {
     const variant: Variant = {
       id: Date.now().toString(),
       title,
@@ -17,22 +17,27 @@ export const tasksApi = {
       tasks: tasks.map(t => ({ ...t, id: `${t.id}_${Date.now()}` }))
     }
     
-    const variants = tasksApi.getAllVariants()
+    const res = await fetch(`${API_URL}/variants`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(variant)
+    })
 
-    variants.push(variant)
-    localStorage.setItem('edu_gen_variants', JSON.stringify(variants))
-    
-    return variant
+    return res.json()
   },
 
-  getAllVariants: (): Variant[] => {
-    try {
-      const data = localStorage.getItem('edu_gen_variants')
+  getAllVariants: async (): Promise<Variant[]> => {
+    const res = await fetch(`${API_URL}/variants`)
 
-      return data ? JSON.parse(data) : []
-    } catch {
-      return []
-    }
+    return res.json()
+  },
+
+  getVariantById: async (id: string): Promise<Variant | null> => {
+    const res = await fetch(`${API_URL}/variants/${id}`)
+
+    if (!res.ok) return null
+
+    return res.json()
   },
 
   checkVariant: async (answer: VariantAnswer, tasks: Task[]): Promise<VariantCheckResult> => {
@@ -63,18 +68,15 @@ export const tasksApi = {
     })
   },
 
-  // Метод для очистки результатов
   clearResults: async (): Promise<void> => {
     await fetch(`${API_URL}/results`, {
       method: 'DELETE'
     })
   },
 
-  // Метод для удаления одного варианта
-  deleteVariant: (id: string): void => {
-    const variants = tasksApi.getAllVariants()
-    const updatedVariants = variants.filter(v => v.id !== id)
-
-    localStorage.setItem('edu_gen_variants', JSON.stringify(updatedVariants))
+  deleteVariant: async (id: string): Promise<void> => {
+    await fetch(`${API_URL}/variants/${id}`, {
+      method: 'DELETE'
+    })
   },
 }

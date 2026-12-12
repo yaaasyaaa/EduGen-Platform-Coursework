@@ -25,18 +25,22 @@ export const GeneratePage: React.FC = () => {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
   }
 
-  const handleCreateManual = () => {
+  // ДОБАВИЛИ ASYNC/AWAIT
+  const handleCreateManual = async () => {
     if (selectedIds.length === 0) return alert('Выберите задания!')
     const selected = tasks.filter(t => selectedIds.includes(t.id))
+    const variant = await tasksApi.createVariant(title, selected)
 
-    setCreatedVariant(tasksApi.createVariant(title, selected))
+    setCreatedVariant(variant)
     setSelectedIds([])
   }
 
-  const handleCreateRandom = () => {
+  // ДОБАВИЛИ ASYNC/AWAIT
+  const handleCreateRandom = async () => {
     const selected = [...tasks].sort(() => 0.5 - Math.random()).slice(0, randomCount)
+    const variant = await tasksApi.createVariant(title, selected)
 
-    setCreatedVariant(tasksApi.createVariant(title, selected))
+    setCreatedVariant(variant)
   }
 
   const renderTaskList = (list: Task[], titleStr: string) => (
@@ -61,7 +65,6 @@ export const GeneratePage: React.FC = () => {
     <div>
       <h1>Конструктор вариантов</h1>
 
-      {/* Поле ввода названия варианта */}
       <div style={{ marginBottom: '20px', maxWidth: '400px' }}>
         <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Название варианта:</label>
         <input 
@@ -101,7 +104,7 @@ export const GeneratePage: React.FC = () => {
 
       {createdVariant && (
         <div style={{ marginTop: '30px', padding: '20px', backgroundColor: '#dcfce7', borderRadius: '8px', border: '1px solid #86efac' }}>
-          <h4 style={{ marginTop: 0, color: '#166534' }}>Вариант успешно создан!</h4>
+          <h4 style={{ marginTop: 0, color: '#166534' }}>Вариант успешно создан на сервере!</h4>
           <p>Ссылка для студента: <a href={`/task/${createdVariant.id}`} target="_blank" style={{ fontWeight: 'bold', color: '#0369a1' }}>/task/{createdVariant.id}</a></p>
         </div>
       )}
