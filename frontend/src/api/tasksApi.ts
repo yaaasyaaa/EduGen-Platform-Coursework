@@ -16,7 +16,7 @@ export const tasksApi = {
       topic: 'Смешанный',
       tasks: tasks.map(t => ({ ...t, id: `${t.id}_${Date.now()}` }))
     }
-    
+
     const res = await fetch(`${API_URL}/variants`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -45,8 +45,9 @@ export const tasksApi = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        variantId: answer.variantId,
         studentName: answer.studentName,
-        tasks: tasks,
+        tasks,
         answers: answer.answers
       })
     })
@@ -69,14 +70,10 @@ export const tasksApi = {
   },
 
   clearResults: async (): Promise<void> => {
-    await fetch(`${API_URL}/results`, {
-      method: 'DELETE'
-    })
+    await fetch(`${API_URL}/results`, { method: 'DELETE' })
   },
 
   deleteVariant: async (id: string): Promise<void> => {
-    await fetch(`${API_URL}/variants/${id}`, {
-      method: 'DELETE'
-    })
-  },
+    await fetch(`${API_URL}/variants/${id}`, { method: 'DELETE' })
+  }
 }

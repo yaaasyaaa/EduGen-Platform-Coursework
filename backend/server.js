@@ -23,27 +23,23 @@ const MOCK_TASKS = [
   { id: 'db4', type: 'test', topic: 'Базы данных', question: 'Оператор для выборки данных?', options: ['INSERT', 'UPDATE', 'SELECT', 'DELETE'], correctAnswer: 2, explanation: 'SELECT.' }
 ]
 
-// Хранилища в памяти сервера
-let variantsDb = [] 
+let variantsDb = []
 let resultsDb = []
 
 app.get('/api/tasks', (req, res) => {
   res.json(MOCK_TASKS)
 })
 
-// СОХРАНЕНИЕ ВАРИАНТА НА СЕРВЕРЕ
 app.post('/api/variants', (req, res) => {
   const variant = req.body
   variantsDb.push(variant)
   res.json(variant)
 })
 
-// ПОЛУЧЕНИЕ ВСЕХ ВАРИАНТОВ (для Дашборда)
 app.get('/api/variants', (req, res) => {
   res.json(variantsDb)
 })
 
-// ПОЛУЧЕНИЕ ОДНОГО ВАРИАНТА ПО ID (для студента)
 app.get('/api/variants/:id', (req, res) => {
   const variant = variantsDb.find(v => v.id === req.params.id)
   if (variant) {
@@ -54,9 +50,9 @@ app.get('/api/variants/:id', (req, res) => {
 })
 
 app.post('/api/check', (req, res) => {
-  const { studentName, tasks, answers } = req.body
+  const { variantId, studentName, tasks, answers } = req.body
   let correctTasks = 0
-  
+
   const details = tasks.map(task => {
     const studentAnswer = (answers[task.id] || '').trim()
     let isCorrect = false
@@ -68,7 +64,7 @@ app.post('/api/check', (req, res) => {
       isCorrect = String(task.correctAnswer) === studentAnswer
     } else {
       if (studentAnswer.length < 15) {
-        isCorrect = false 
+        isCorrect = false
         finalExplanation = 'Ответ слишком короткий (менее 15 символов).'
       } else {
         const keyword = String(task.correctAnswer).toLowerCase()
@@ -78,21 +74,25 @@ app.post('/api/check', (req, res) => {
     }
 
     if (isCorrect) correctTasks++
-    
-    return { 
-      taskId: task.id, 
-      taskQuestion: task.question, 
+
+    return {
+      taskId: task.id,
+      taskQuestion: task.question,
       taskType: task.type,
       options: task.options,
       studentAnswer,
       correctAnswer: task.correctAnswer,
-      correct: isCorrect, 
-      explanation: finalExplanation 
+      correct: isCorrect,
+      explanation: finalExplanation
     }
   })
 
   const result = { totalTasks: tasks.length, correctTasks, details }
-  resultsDb.push({ id: Date.now().toString(), studentName, variantTitle: 'Сданный вариант', result })
+
+  const variant = variantsDb.find(v => v.id === variantId)
+  const variantTitle = variant ? variant.title : 'Сданный вариант'
+
+  resultsDb.push({ id: Date.now().toString(), studentName, variantTitle, result })
   res.json(result)
 })
 
