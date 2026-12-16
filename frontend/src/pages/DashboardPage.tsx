@@ -104,27 +104,86 @@ export const DashboardPage: React.FC = () => {
 
                 return (
                   <div key={v.id} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
-                    <div style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', background: isOpen ? '#f8fafc' : '#fff' }}>
                       <div>
-                        <strong>{v.title}</strong>
-                        <div style={{ fontSize: '0.9rem', color: '#64748b' }}>Заданий: {v.tasks.length}</div>
+                        <strong style={{ fontSize: '1.1rem', color: '#0f172a' }}>{v.title}</strong>
+                        <div style={{ fontSize: '0.9rem', color: '#64748b', marginTop: '4px' }}>Заданий: {v.tasks.length}</div>
                       </div>
-                      <div style={{ display: 'flex', gap: '10px' }}>
-                        <button onClick={() => toggleVariant(v.id)}>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        <button
+                          onClick={() => toggleVariant(v.id)}
+                          style={{
+                            padding: '8px 16px',
+                            background: '#e2e8f0',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: 500,
+                            color: '#334155'
+                          }}
+                        >
                           {isOpen ? 'Скрыть' : 'Посмотреть'}
                         </button>
-                        <button onClick={() => handleCopyLink(v.id)}>Скопировать ссылку</button>
-                        <button onClick={() => handleDeleteVariant(v.id)}>Удалить</button>
+                        <button
+                          onClick={() => handleCopyLink(v.id)}
+                          style={{
+                            padding: '8px 16px',
+                            background: '#3b82f6',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: 500
+                          }}
+                        >
+                          Скопировать ссылку
+                        </button>
+                        <button
+                          onClick={() => handleDeleteVariant(v.id)}
+                          style={{
+                            padding: '8px 16px',
+                            background: '#fee2e2',
+                            color: '#991b1b',
+                            border: '1px solid #f87171',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: 500
+                          }}
+                        >
+                          Удалить
+                        </button>
                       </div>
                     </div>
                     {isOpen && (
-                      <div style={{ padding: '16px', background: '#fafafa' }}>
-                        {v.tasks.map((task: Task, i: number) => (
-                          <div key={task.id} style={{ marginBottom: '15px' }}>
-                            <p><strong>{i + 1}. {task.question}</strong></p>
-                            <p>Ответ: {String(task.correctAnswer)}</p>
-                          </div>
-                        ))}
+                      <div style={{ padding: '16px', borderTop: '1px solid #e2e8f0', background: '#fafafa' }}>
+                        {v.tasks.map((task: Task, i: number) => {
+                          const correct = task.type === 'test' && task.options
+                            ? `${String.fromCharCode(65 + Number(task.correctAnswer))}. ${task.options[Number(task.correctAnswer)]}`
+                            : String(task.correctAnswer)
+
+                          return (
+                            <div key={task.id} style={{ marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px dashed #cbd5e1' }}>
+                              <p style={{ margin: '0 0 8px 0', fontWeight: 'bold' }}>
+                                {i + 1}. [{task.type === 'test' ? 'Тест' : 'Теория'}] {task.question}
+                              </p>
+                              {task.options && (
+                                <ul style={{ margin: '5px 0', paddingLeft: '20px', color: '#475569' }}>
+                                  {task.options.map((opt: string, idx: number) => (
+                                    <li key={opt} style={{ color: idx === Number(task.correctAnswer) ? '#166534' : '#475569', fontWeight: idx === Number(task.correctAnswer) ? 'bold' : 'normal' }}>
+                                      {String.fromCharCode(65 + idx)}. {opt}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              <p style={{ margin: '5px 0', color: '#166534' }}>
+                                <strong>Правильный ответ:</strong> {correct}
+                              </p>
+                              <p style={{ margin: '5px 0', color: '#64748b', fontSize: '0.9rem' }}>
+                                💡 {task.explanation}
+                              </p>
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>
@@ -141,7 +200,7 @@ export const DashboardPage: React.FC = () => {
         ) : (
           <ul style={{ paddingLeft: '20px' }}>
             {recentResults.map(r => (
-              <li key={r.id}>
+              <li key={r.id} style={{ marginBottom: '10px' }}>
                 <strong>{r.studentName}</strong> сдал(а) «{r.variantTitle}»: {r.result.correctTasks} из {r.result.totalTasks}
               </li>
             ))}

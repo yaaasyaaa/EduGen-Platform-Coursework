@@ -49,6 +49,11 @@ app.get('/api/variants/:id', (req, res) => {
   }
 })
 
+app.delete('/api/variants/:id', (req, res) => {
+  variantsDb = variantsDb.filter(v => v.id !== req.params.id)
+  res.json({ success: true })
+})
+
 app.post('/api/check', (req, res) => {
   const { variantId, studentName, tasks, answers } = req.body
   let correctTasks = 0
